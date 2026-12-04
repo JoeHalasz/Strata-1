@@ -7320,8 +7320,10 @@ def run_with_mcp(svc: Service, hub, messages, tools, kw, ids, thinking, max_new,
         if cancel.is_set() or len(results) < len(calls):
             done = {**done, "finish": "cancel"}
             break
-        messages.append({"role": "assistant", "content": "".join(text).strip(),
-                         **({"reasoning_content": "".join(reasoning).strip()} if reasoning else {}),
+        # bytes preserved, no strip: the template re-renders these parts into the next request's prompt, and the
+        # engine reuses its KV only while that re-render is token-identical to what it streamed (reread fix)
+        messages.append({"role": "assistant", "content": "".join(text),
+                         **({"reasoning_content": "".join(reasoning)} if reasoning else {}),
                          "tool_calls": [{"function": {"name": c.name, "arguments": c.arguments}} for c in calls]})
         messages += [{"role": "tool", "content": r} for r in results]
         if rounds >= max_rounds:
